@@ -18,7 +18,7 @@ const MenuScreen = Object.freeze({
 });
 
 // ============================================================================
-// Animated Fungal Background (Hyphae + Bioluminescent Spores)
+// Subterranean Fungal Environment (Caves, Mushrooms, Lighting, Particles)
 // ============================================================================
 class FungalBackground {
   constructor(width, height) {
@@ -27,8 +27,61 @@ class FungalBackground {
     this.time = 0;
     this.spores = [];
     this.hyphae = [];
-    this.initSpores(55);
+    this.stalactites = [];
+    this.stalagmites = [];
+    this.mushrooms = [];
+    this.vines = [];
+
+    this.initCaveStructures();
+    this.initMushrooms();
+    this.initVines();
+    this.initSpores(70);
     this.initHyphae(14);
+  }
+
+  initCaveStructures() {
+    // Ceiling stalactites
+    this.stalactites = [];
+    for (let x = 20; x < this.width; x += 55 + Math.random() * 45) {
+      this.stalactites.push({
+        x,
+        width: 18 + Math.random() * 28,
+        height: 35 + Math.random() * 75,
+      });
+    }
+
+    // Floor stalagmites / rock mounds
+    this.stalagmites = [];
+    for (let x = 10; x < this.width; x += 65 + Math.random() * 55) {
+      this.stalagmites.push({
+        x,
+        width: 30 + Math.random() * 50,
+        height: 25 + Math.random() * 55,
+      });
+    }
+  }
+
+  initMushrooms() {
+    this.mushrooms = [
+      { x: 95, y: this.height - 28, scale: 1.15, hue: 172, phase: 0.2, tilt: -0.08 },
+      { x: 145, y: this.height - 22, scale: 0.65, hue: 185, phase: 1.4, tilt: 0.1 },
+      { x: 245, y: this.height - 18, scale: 0.5, hue: 42, phase: 2.1, tilt: -0.05 },
+      { x: 585, y: this.height - 24, scale: 0.75, hue: 168, phase: 0.9, tilt: -0.1 },
+      { x: 675, y: this.height - 30, scale: 1.25, hue: 176, phase: 2.8, tilt: 0.06 },
+      { x: 735, y: this.height - 20, scale: 0.55, hue: 45, phase: 1.7, tilt: 0.12 },
+    ];
+  }
+
+  initVines() {
+    this.vines = [];
+    for (let i = 0; i < 9; i++) {
+      this.vines.push({
+        x: 55 + i * 88 + (Math.random() - 0.5) * 30,
+        length: 55 + Math.random() * 85,
+        phase: Math.random() * Math.PI * 2,
+        hue: Math.random() > 0.3 ? 170 : 44,
+      });
+    }
   }
 
   initSpores(count) {
@@ -39,7 +92,7 @@ class FungalBackground {
         y: Math.random() * this.height,
         vx: (Math.random() - 0.5) * 14,
         vy: -8 - Math.random() * 18,
-        radius: 1.2 + Math.random() * 2.8,
+        radius: 1.1 + Math.random() * 2.7,
         alpha: 0.2 + Math.random() * 0.65,
         phase: Math.random() * Math.PI * 2,
         hue: Math.random() > 0.35 ? 165 + Math.random() * 25 : 42 + Math.random() * 15,
@@ -86,7 +139,7 @@ class FungalBackground {
   }
 
   render(ctx, density = 1) {
-    // Deep subterranean gradient
+    // 1. Deep subterranean gradient
     const bgGrad = ctx.createRadialGradient(
       this.width * 0.5,
       this.height * 0.35,
@@ -101,7 +154,10 @@ class FungalBackground {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Subtle sextant/compass arcs in background
+    // 2. Atmospheric mist & volumetric light shafts
+    this.renderAtmosphericLighting(ctx);
+
+    // 3. Subtle sextant/compass arcs in background
     ctx.save();
     ctx.translate(this.width * 0.5, this.height * 0.32);
     ctx.strokeStyle = "rgba(94, 234, 212, 0.06)";
@@ -113,7 +169,7 @@ class FungalBackground {
     }
     ctx.restore();
 
-    // Pulsing hyphal tendrils
+    // 4. Pulsing hyphal tendrils
     ctx.save();
     for (const h of this.hyphae) {
       const pulse = 0.08 + 0.07 * Math.sin(this.time * h.speed + h.phase);
@@ -129,7 +185,18 @@ class FungalBackground {
     }
     ctx.restore();
 
-    // Bioluminescent spores
+    // 5. Cave structures (stalactites, stalagmites, floor)
+    this.renderCaveStructures(ctx);
+
+    // 6. Glowing fungal decorations (hanging spore-vines)
+    this.renderVines(ctx);
+
+    // 7. Mushroom formations
+    for (const m of this.mushrooms) {
+      this.renderMushroom(ctx, m);
+    }
+
+    // 8. Animated floating particles (spores)
     const activeCount = Math.floor(this.spores.length * density);
     ctx.save();
     for (let i = 0; i < activeCount; i++) {
@@ -150,6 +217,141 @@ class FungalBackground {
       ctx.arc(s.x, s.y, s.radius * 0.65, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  renderAtmosphericLighting(ctx) {
+    ctx.save();
+    // Soft diagonal light shafts from upper cavern fissures
+    const shafts = [
+      { x: 160, w: 120, alpha: 0.045 },
+      { x: 420, w: 180, alpha: 0.035 },
+      { x: 650, w: 110, alpha: 0.04 },
+    ];
+    for (const s of shafts) {
+      const grad = ctx.createLinearGradient(s.x, 0, s.x + 80, this.height * 0.85);
+      grad.addColorStop(0, `rgba(94, 234, 212, ${s.alpha})`);
+      grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(s.x, 0);
+      ctx.lineTo(s.x + s.w, 0);
+      ctx.lineTo(s.x + s.w + 130, this.height);
+      ctx.lineTo(s.x + 50, this.height);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Low-lying bioluminescent mist near cavern floor
+    const mist = ctx.createLinearGradient(0, this.height - 130, 0, this.height);
+    mist.addColorStop(0, "rgba(16, 185, 129, 0)");
+    mist.addColorStop(1, "rgba(20, 184, 166, 0.12)");
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, this.height - 130, this.width, 130);
+    ctx.restore();
+  }
+
+  renderCaveStructures(ctx) {
+    ctx.save();
+    ctx.fillStyle = "#070d14";
+
+    // Ceiling rock & stalactites
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(this.width, 0);
+    ctx.lineTo(this.width, 18);
+    for (let i = this.stalactites.length - 1; i >= 0; i--) {
+      const st = this.stalactites[i];
+      ctx.lineTo(st.x + st.width * 0.5, 14);
+      ctx.lineTo(st.x, 14 + st.height);
+      ctx.lineTo(st.x - st.width * 0.5, 14);
+    }
+    ctx.lineTo(0, 18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Floor rock & stalagmites
+    ctx.beginPath();
+    ctx.moveTo(0, this.height);
+    ctx.lineTo(0, this.height - 22);
+    for (const sm of this.stalagmites) {
+      ctx.lineTo(sm.x - sm.width * 0.5, this.height - 18);
+      ctx.lineTo(sm.x, this.height - 18 - sm.height);
+      ctx.lineTo(sm.x + sm.width * 0.5, this.height - 18);
+    }
+    ctx.lineTo(this.width, this.height - 22);
+    ctx.lineTo(this.width, this.height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  renderVines(ctx) {
+    ctx.save();
+    for (const v of this.vines) {
+      const sway = Math.sin(this.time * 1.1 + v.phase) * 6;
+      ctx.strokeStyle = "rgba(45, 212, 191, 0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(v.x, 12);
+      ctx.quadraticCurveTo(v.x + sway * 0.5, 12 + v.length * 0.5, v.x + sway, 12 + v.length);
+      ctx.stroke();
+
+      // Glowing bulb at vine tip
+      const pulse = 0.6 + 0.4 * Math.sin(this.time * 2.5 + v.phase);
+      ctx.fillStyle = `hsla(${v.hue}, 90%, 72%, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(v.x + sway, 12 + v.length, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  renderMushroom(ctx, m) {
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.scale(m.scale, m.scale);
+    ctx.rotate(m.tilt);
+
+    const pulse = 0.75 + 0.25 * Math.sin(this.time * 1.8 + m.phase);
+
+    // Stem
+    ctx.strokeStyle = "#1e3a3a";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(6, -24, 0, -48);
+    ctx.stroke();
+
+    // Cap glow
+    const capGlow = ctx.createRadialGradient(0, -52, 4, 0, -52, 48);
+    capGlow.addColorStop(0, `hsla(${m.hue}, 90%, 65%, ${0.35 * pulse})`);
+    capGlow.addColorStop(1, `hsla(${m.hue}, 90%, 50%, 0)`);
+    ctx.fillStyle = capGlow;
+    ctx.beginPath();
+    ctx.arc(0, -52, 48, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mushroom cap
+    ctx.fillStyle = `hsla(${m.hue}, 75%, 42%, 0.92)`;
+    ctx.beginPath();
+    ctx.ellipse(0, -48, 28, 14, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing spots on cap
+    ctx.fillStyle = `hsla(${m.hue}, 95%, 80%, ${0.85 * pulse})`;
+    for (const [sx, sy, sr] of [
+      [-12, -53, 2.4],
+      [2, -57, 3.0],
+      [14, -52, 2.0],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 }
